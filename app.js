@@ -13,14 +13,38 @@ const intro=(tag,title,lead)=>'<div class="label">'+tag+'</div><h1>'+title+'</h1
 const sea='<section class="sea"><small>Из авторской библиотеки</small><h2>Маленькая Итака</h2><p class="lead">Адвокат, музыкант и одна история, которую каждый из них мог бы рассказать по-своему.</p><div class="buttons">'+button(base+'itaka/','Читать роман','primary')+button(base+'#p-aegean','У Эгейского моря')+'</div></section>'
 const help='<div class="notice smalltext">Материалы о здоровье носят просветительский характер. У автора нет медицинской лицензии. Обсуди симптомы, обследования и лечение с врачом. <a href="#help">Куда обратиться за помощью</a></div>'
 const refs=d=>d.refs.map(([name,url])=>'<a href="'+url+'" target="_blank" rel="noopener">'+name+'</a>').join('')
-const shelves=(arr,back=false)=>arr.map(d=>d.books.map(([a,t,w])=>'<div><small>'+a+'</small><h3>'+t+'</h3><p>'+w+'</p>'+(a==='Юрий Ефименко'?'<a href="'+base+(t.startsWith('Маленькая')?'itaka/':'articles/creator/')+'">Читать на сайте автора</a>':'')+(back?'<a href="#'+d.id+'">'+d.title+'</a>':'')+'</div>').join('')).join('')
+const popup=$('#reading')
+const bookIcon='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>'
+function bookButton(id,i){
+ const key=id+i
+ return '<button class="openBook" data-note="'+key+'" aria-haspopup="dialog" aria-label="Читать разбор · '+D[id].books[i][1]+' · '+notes[key].title+'">'+bookIcon+'Читать разбор</button>'
+}
+function showNote(key){
+ const id=key.slice(0,-1), index=Number(key.slice(-1)), books=D[id].books
+ const [author,name]=books[index],note=notes[key],other=(index+1)%books.length
+ const links=note.url?'<a class="sourceBook" href="'+note.url+'" target="_blank" rel="noopener">'+note.link+'</a>':''
+ const quote=note.quote?'<blockquote>«'+esc(note.quote)+'»<cite>'+author+' · '+name+'</cite></blockquote>':''
+ const pars=note.text.trim().split(/\n+/).map(t=>'<p>'+esc(t)+'</p>').join('')
+ $('#inside').innerHTML='<small>'+author+'</small><h2 id="bookName">'+name+'</h2><div class="readingMeta">Разбор · '+Math.ceil(note.text.split(/\s+/).length/150)+' мин чтения</div>'+quote+'<h3>'+esc(note.title)+'</h3><div class="text">'+pars+'</div>'+links+'<button class="otherBook" data-note="'+id+other+'"><small>'+(other?'Далее в главе':'К первой книге главы')+'</small>'+books[other][1]+'</button><button id="done">Вернуться к списку</button>'
+ if(!popup.open)popup.showModal()
+ $('#inside').scrollTop=0
+ $('#dismiss').focus({preventScroll:true})
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-note]')
+ if(b)showNote(b.dataset.note)
+ if(e.target.closest('#dismiss,#done')||e.target===popup)popup.close()
+})
+for(const [sel,step] of [['#smaller',-1],['#larger',1]])$(sel).onclick=()=>resize(parseFloat(getComputedStyle($('#inside .text')).fontSize)+step*2)
+if(get('size'))resize(+get('size'))
+const shelves=(arr,back=false)=>arr.map(d=>d.books.map((b)=>{const [a,t,w]=b;return '<div><small>'+a+'</small><h3>'+t+'</h3><p>'+w+'</p>'+bookButton(d.id,D[d.id].books.indexOf(b))+(a==='Юрий Ефименко'?'<a href="'+base+(t.startsWith('Маленькая')?'itaka/':'articles/creator/')+'">Читать на сайте автора</a>':'')+(back?'<a href="#'+d.id+'">'+d.title+'</a>':'')+'</div>'}).join('')).join('')
 function home(){
 let last=D[get('last')]
 return '<section class="hero"><div>'+intro('Авторский проект Юрия Ефименко','Курс на <i>Итаку</i>','Как стать мужчиной, на которого можно опереться, и самому не остаться в одиночестве?')+'<div class="buttons">'+button('#first','Письмо сыну','primary')+button('#choose','С чего начать')+'</div>'+(last?'<a class="hint" href="#'+last.id+'">Продолжить · '+last.title+'</a>':'')+'</div></section>'+choose()+sea}
 function choose(){return '<section class="wrap"><div class="bar"><h2>Что с тобой сейчас?</h2><a href="#path">Все 17 глав</a></div><div class="choices">'+routes.map(([a,b,c])=>'<a href="#'+c+'"><small>'+a+'</small>'+b+'</a>').join('')+'</div><div class="buttons">'+button('#return','Возвращение с войны')+button('#help','Нужна помощь')+'</div></section>'}
 function path(){return '<section class="wrap">'+intro('Пять частей · 17 глав','От сына до отца','Можно идти по порядку или выбрать вопрос, с которым ты пришёл. Семья, отцовство и карьера у каждого складываются по-своему.')+'<label><input id="search" type="search" placeholder="Поиск по главам и книгам" aria-label="Поиск по главам и книгам"></label><div id="results">'+contents()+'</div></section>'}
 function contents(){return groups.map(([a,b,c])=>'<div class="group"><div><small>'+a+'</small><h3>'+b+'</h3></div><div>'+list(c.split(' ').map(i=>D[i]))+'</div></div>').join('')}
-function bookPage(){return '<section class="wrap">'+intro('Книги и исследования','Библиотека','Открой книгу на предложенной сцене. Прежде чем читать разбор, попробуй ответить, в чём герой уверен и чего ещё не знает.')+'<div class="tab"><a href="#books">Литература</a><a href="#sources">Исследования и источники</a></div><input type="search" aria-label="Поиск по библиотеке" id="lib" placeholder="Автор, название или тема"><div id="shelves" class="grid shelf">'+shelves(all,true)+'</div></section>'}
+function bookPage(){return '<section class="wrap">'+intro('Книги и исследования','Библиотека','Под каждой книгой — короткое эссе о выбранной сцене. Если произведение встречается дважды, в каждой главе оно открывается с другой стороны.')+'<div class="tab"><a href="#books">Литература</a><a href="#sources">Исследования и источники</a></div><input type="search" aria-label="Поиск по библиотеке" id="lib" placeholder="Автор, название или тема"><div id="shelves" class="grid shelf">'+shelves(all,true)+'</div></section>'}
 function sources(){return '<section class="wrap">'+intro('Библиотека','Источники','В каждой главе художественная сцена служит поводом для размышления. Научные сведения и рекомендации можно сверить отдельно по ссылкам ниже.')+'<div class="buttons">'+button('#books','К художественной литературе')+'</div>'+help+all.filter(d=>d.refs.length).map(d=>'<div class="notes"><h3><a href="#'+d.id+'">'+d.title+'</a></h3>'+refs(d)+'</div>').join('')+'</section>'}
 function read(d){
 let n=ids.indexOf(d.id),next=D[ids[n+1]],g=groups.find(g=>g[2].split(' ').includes(d.id)),med=['low','pause','return','genes','hormones','move'].includes(d.id)
@@ -48,4 +72,4 @@ if($('#lib'))$('#lib').oninput=e=>{$('#shelves').innerHTML=shelves(all.map(d=>({
 let f=$('form')
 if(f){let out=$('output'),dl=$('#download');f.onsubmit=e=>{e.preventDefault();out.textContent=[...f.querySelectorAll('textarea')].map((el,i)=>['Событие','Моё толкование','Что важно','Мой шаг'][i]+'\n'+el.value.trim()).join('\n\n');dl.hidden=false};f.oninput=f.onreset=()=>{out.textContent='';dl.hidden=true};dl.onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.textContent],{type:'text/plain;charset=utf-8'}));a.download='itaka.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}}
 }
-window.onhashchange=draw;window.onscroll=()=>{let p=$('.progress');if(p)p.style.width=100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)+'%'};draw()
+window.onhashchange=()=>{if(popup.open)popup.close();draw()};window.onscroll=()=>{let p=$('.progress');if(p)p.style.width=100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)+'%'};draw()
