@@ -10,14 +10,14 @@ const routes=[['Усталость','Едва хватает сил','low'],['В
 const button=(url,t,p='')=>'<a class="btn '+p+'" href="'+url+'">'+t+'</a>'
 const list=arr=>arr.map(d=>'<a class="toc" href="#'+d.id+'"><div>'+d.title+'<span>'+d.lead+'</span></div></a>').join('')
 const intro=(tag,title,lead)=>'<div class="label">'+tag+'</div><h1>'+title+'</h1><p class="lead">'+lead+'</p>'
-const sea='<section class="sea"><small>Из авторской библиотеки</small><h2>Маленькая Итака</h2><p class="lead">Адвокат, музыкант и одна история, которую каждый из них мог бы рассказать по-своему.</p><div class="buttons">'+button(base+'itaka/','Читать роман','primary')+button(base+'#p-aegean','У Эгейского моря')+'</div></section>'
+const sea='<section class="sea"><small>Из авторской библиотеки</small><h2>Маленькая Итака</h2><p class="lead">Адвокат, музыкант и одна история, которую каждый из них мог бы рассказать по-своему.</p><div class="buttons">'+button(base+'itaka/','Читать роман','primary')+button(base+'poems/aegean','У Эгейского моря')+'</div></section>'
 const help='<div class="notice smalltext">Материалы о здоровье носят просветительский характер. У автора нет медицинской лицензии. Обсуди симптомы, обследования и лечение с врачом. <a href="#help">Куда обратиться за помощью</a></div>'
 const refs=d=>d.refs.map(([name,url])=>'<a href="'+url+'" target="_blank" rel="noopener">'+name+'</a>').join('')
 const popup=$('#reading')
 const bookIcon='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>'
 function bookButton(id,i){
  const key=id+i
- return '<button class="openBook" data-note="'+key+'" aria-haspopup="dialog" aria-label="Читать разбор · '+D[id].books[i][1]+' · '+notes[key].title+'">'+bookIcon+'Читать разбор</button>'
+ return '<a class="openBook" href="'+(typeof SEO_ROUTES !== "undefined" ? SEO_ROUTES.note[key] : "#books")+'" data-note="'+key+'" aria-label="Читать разбор · '+D[id].books[i][1]+' · '+notes[key].title+'">'+bookIcon+'Читать разбор</a>'
 }
 function showNote(key){
  const id=key.slice(0,-1), index=Number(key.slice(-1)), books=D[id].books
@@ -32,12 +32,12 @@ function showNote(key){
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-note]')
- if(b)showNote(b.dataset.note)
+ if(b && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){e.preventDefault();showNote(b.dataset.note)}
  if(e.target.closest('#dismiss,#done')||e.target===popup)popup.close()
 })
 for(const [sel,step] of [['#smaller',-1],['#larger',1]])$(sel).onclick=()=>resize(parseFloat(getComputedStyle($('#inside .text')).fontSize)+step*2)
 if(get('size'))resize(+get('size'))
-const shelves=(arr,back=false)=>arr.map(d=>d.books.map((b)=>{const [a,t,w]=b;return '<div><small>'+a+'</small><h3>'+t+'</h3><p>'+w+'</p>'+bookButton(d.id,D[d.id].books.indexOf(b))+(a==='Юрий Ефименко'?'<a href="'+base+(t.startsWith('Маленькая')?'itaka/':'articles/creator/')+'">Читать на сайте автора</a>':'')+(back?'<a href="#'+d.id+'">'+d.title+'</a>':'')+'</div>'}).join('')).join('')
+const shelves=(arr,back=false)=>arr.map(d=>d.books.map((b)=>{const [a,t,w]=b;return '<div><small>'+a+'</small><h3>'+t+'</h3><p>'+w+'</p>'+bookButton(d.id,D[d.id].books.indexOf(b))+(a==='Юрий Ефименко'?'<a href="'+base+(t.startsWith('Маленькая')?'itaka/':t==='Когда творение перерастает творца'?'articles/creator/':'')+'">Читать на сайте автора</a>':'')+(back?'<a href="#'+d.id+'">'+d.title+'</a>':'')+'</div>'}).join('')).join('')
 function home(){
 let last=D[get('last')]
 return '<section class="hero"><div>'+intro('Авторский проект Юрия Ефименко','Курс на <i>Итаку</i>','Как стать мужчиной, на которого можно опереться, и самому не остаться в одиночестве?')+'<div class="buttons">'+button('#first','Письмо сыну','primary')+button('#choose','С чего начать')+'</div>'+(last?'<a class="hint" href="#'+last.id+'">Продолжить · '+last.title+'</a>':'')+'</div></section>'+choose()+sea}
@@ -61,6 +61,13 @@ const id=location.hash.slice(1),d=ids.includes(id)?D[id]:null,views={path,books:
 page.innerHTML=d?read(d):(Object.hasOwn(views,id)?views[id]:home)()
 document.title=(d?.title||$('h1')?.textContent||'Курс на Итаку')+' · Юрий Ефименко'
 scrollTo(0,0)
+if(typeof SEO_ROUTES !== 'undefined'){
+  page.querySelectorAll('a[href^="#"]').forEach(a=>{
+    const id=a.getAttribute('href').slice(1);
+    if(SEO_ROUTES.chapter[id]) a.setAttribute('href',SEO_ROUTES.chapter[id]);
+    else if(id==='books') a.setAttribute('href','/biblioteka/');
+  });
+}
 if(d){
 if(get('size'))resize(+get('size'))
 for(let [key,v] of [['less',-1],['more',1]])$('#'+key).onclick=()=>resize(parseFloat(getComputedStyle($('.text')).fontSize)+v*2)
